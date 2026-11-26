@@ -16,6 +16,9 @@ Your objective is to recommend 3-4 DISTINCT, HIGH-QUALITY, REAL-WORLD SONGS & SO
 - Duration: {duration} seconds
 - Script / Visual Theme: {script_summary}
 
+# LIVE INSTAGRAM TRENDS
+{trending_instagram_context}
+
 # MUSIC SELECTION CRITERIA
 1. **NICHE & TOPIC SPECIFICITY**:
    - For Tech / AI / Coding / Futuristic topics: Recommend electronic, synthwave, dark synth, futuristic beats, or cyberpunk tracks (e.g., Daft Punk, Kavinsky, Gesaffelstein, HOME, Perturbator, Rufus Du Sol, Fred again..).
@@ -57,7 +60,10 @@ Also provide 2-3 trending audio tags for:
 music_suggestion_prompt = PromptTemplate(
     template=MUSIC_SUGGESTION_TEMPLATE,
     input_variables=["idea", "goal", "tone", "style", "audience", "language", "platform", "duration", "script_summary"],
-    partial_variables={"format_instructions": ""}
+    partial_variables={
+        "format_instructions": "",
+        "trending_instagram_context": "No live Instagram trend feed configured; recommend fitting real-world tracks.",
+    },
 )
 
 

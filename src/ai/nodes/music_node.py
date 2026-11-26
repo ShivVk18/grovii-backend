@@ -7,6 +7,11 @@ from src.ai.prompts.music_prompt import music_suggestion_prompt
 from src.ai.quality import label_music
 from src.config.log_safety import safe_error
 from src.Schemas.music import MusicSuggestionOutput
+from src.services.instagram_trends_service import (
+    format_trend_tags,
+    format_trends_for_prompt,
+    get_trending_instagram_audio,
+)
 from src.services.openai_service import openai_service
 
 logger = logging.getLogger(__name__)
@@ -42,17 +47,26 @@ def music_node(state):
         else:
             script_summary = get_state_val(state, "idea", "")
 
+        live_trends = get_trending_instagram_audio(limit=15)
+        trending_context = format_trends_for_prompt(live_trends)
+
         response = chain.invoke({
             **common_inputs(state),
             "script_summary": script_summary,
+            "trending_instagram_context": trending_context,
             "format_instructions": parser.get_format_instructions()
         })
-        
-        # Suggestions come from the model's memory, not a music catalogue.
-        songs = label_music(response.get("songs", []))
+
+        verified_titles = {t["title"].strip().lower() for t in live_trends if t.get("title")}
+        songs = label_music(response.get("songs", []), verified_titles=verified_titles)
+
+        live_tags = format_trend_tags(live_trends)
+        llm_ig_tags = response.get("trending_instagram_audio", []) or []
+        merged_ig_tags = list(dict.fromkeys([*live_tags, *llm_ig_tags]))
+
         updates = {
             "scene_music": songs,
-            "trending_instagram_audio": response.get("trending_instagram_audio", []),
+            "trending_instagram_audio": merged_ig_tags,
             "trending_tiktok_audio": response.get("trending_tiktok_audio", []),
             "trending_youtube_shorts_audio": response.get("trending_youtube_shorts_audio", [])
         }

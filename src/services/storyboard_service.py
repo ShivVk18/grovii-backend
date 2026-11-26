@@ -66,6 +66,19 @@ async  def generate_storyboard(payload):
     result = await graph.ainvoke(state)
     return result
 
+def _default_title(idea: str, tone: str, max_len: int = 60) -> str:
+    """Derive a clean, human-readable storyboard title from the user's idea."""
+    clean = " ".join((idea or "").strip().split())
+    if not clean:
+        t = (tone or "New").replace("_", " ").strip().title()
+        return f"{t} Storyboard"
+    first_sentence = clean.split("\n", 1)[0].strip()
+    if len(first_sentence) > max_len:
+        cut = first_sentence[:max_len].rsplit(" ", 1)[0].rstrip(" ,;:-")
+        first_sentence = f"{cut or first_sentence[:max_len]}..."
+    return first_sentence[0].upper() + first_sentence[1:]
+
+
 def reserve_generation(db: Session, payload, user_id: str):
     """Charge the user and create the storyboard + job in ONE transaction.
 
@@ -112,7 +125,7 @@ def reserve_generation(db: Session, payload, user_id: str):
 
         storyboard = Storyboard(
             user_id=user_id,
-            title=f"{payload.tone} Storyboard",
+            title=_default_title(payload.idea, payload.tone),
             idea=payload.idea,
             goal=payload.goal,
             tone=payload.tone,
@@ -247,7 +260,7 @@ def create_storyboard(
 ):
     storyboard = Storyboard(
         user_id=user_id,
-        title=f"{payload.tone} Storyboard",
+        title=_default_title(payload.idea, payload.tone),
         idea=payload.idea,
         goal=payload.goal,
         tone=payload.tone,

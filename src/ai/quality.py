@@ -47,15 +47,28 @@ def clean_hashtags(tags: list, max_count: int = MAX_HASHTAGS) -> list[str]:
 
 # ------------------------------------------------------------------ music ----
 MUSIC_LABEL = "Style reference, not verified: check the track exists and is licensed before using it."
+VERIFIED_TREND_LABEL = "Matched against live trending Instagram Reels audio."
 LICENSING_NOTE = ("Commercial or brand accounts usually can't use popular songs. Use the royalty-free "
                   "alternative or your platform's commercial music library.")
 
 
-def label_music(songs: list[dict]) -> list[dict]:
-    """Song suggestions come from the model's memory and are not checked against
-    any catalogue, so they are labelled as unverified style references."""
-    return [{**s, "verified": False, "label": MUSIC_LABEL, "licensing_note": LICENSING_NOTE}
-            for s in songs if isinstance(s, dict)]
+def label_music(songs: list[dict], verified_titles: set[str] | None = None) -> list[dict]:
+    """Label each song suggestion. Tracks matching `verified_titles` (from a live
+    trend feed) are marked verified=True; model-memory suggestions stay verified=False."""
+    normalized = {t.strip().lower() for t in (verified_titles or set()) if t and t.strip()}
+    out: list[dict] = []
+    for s in songs:
+        if not isinstance(s, dict):
+            continue
+        title = str(s.get("song_name") or "").strip().lower()
+        is_verified = bool(title and title in normalized)
+        out.append({
+            **s,
+            "verified": is_verified,
+            "label": VERIFIED_TREND_LABEL if is_verified else MUSIC_LABEL,
+            "licensing_note": LICENSING_NOTE,
+        })
+    return out
 
 
 # --------------------------------------------------------------- language ----
